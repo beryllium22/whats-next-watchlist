@@ -56,11 +56,8 @@ test('playlist edits and ordering survive reload; removing a membership preserve
   await nav(page, 'Playlists');
   await page.locator('.playlist-card').filter({ hasText: 'Our weekend' }).click();
   await expect(titles(page)).toHaveText(['Atlas Story', 'Cedar Story', 'Beacon Story']);
-  await page.getByRole('button', { name: 'Manage playlists for Cedar Story', exact: true }).click();
-  const picker = page.getByRole('dialog', { name: 'Add to playlists', exact: true });
-  await picker.getByRole('checkbox', { name: 'Our weekend', exact: true }).click();
-  await expect(picker.getByText('Removed from Our weekend. Watch history is unchanged.', { exact: true })).toBeVisible();
-  await picker.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove Cedar Story from this playlist', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
   await expect(titles(page)).toHaveText(['Atlas Story', 'Beacon Story']);
   await nav(page, 'My library');
   await expect(page.getByLabel('Sort saved titles', { exact: true })).toHaveValue('recent');
