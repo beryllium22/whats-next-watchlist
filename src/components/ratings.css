@@ -1,0 +1,47 @@
+.ratings-panel {
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.ratings-panel h3 {
+  margin-top: 0;
+}
+.ratings-setup {
+  margin-top: 0.75rem;
+}
+.ratings-setup summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+  font-weight: 600;
+}
+.ratings-setup input {
+  width: 100%;
+  max-width: 28rem;
+}
+.ratings-setup .inline-actions {
+  margin-top: 0.75rem;
+}
+.ratings-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.ratings-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 8rem;
+}
+.ratings-list li > span {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.ratings-panel a {
+  overflow-wrap: anywhere;
+}

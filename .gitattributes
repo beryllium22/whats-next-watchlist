@@ -1,0 +1,5 @@
+# Normalize text across Linux and Windows without touching binary assets.
+* text=auto eol=lf
+*.png -text
+*.ico -text
+*.zip -text

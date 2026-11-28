@@ -1,0 +1,27 @@
+node_modules/
+dist/
+release/
+test-results/
+playwright-report/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db
+
+reports/
+.baseline/
+
+# Portable libraries are private and must never be committed.
+/Data/
+# Keep exported libraries and unpacked review builds out of source control.
+/Whats Next/
+Whats-Next-*-PortableFolder-win-x64.zip
+whats-next-backup-*.json
+*.wnbackup

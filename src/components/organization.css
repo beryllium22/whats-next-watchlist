@@ -1,0 +1,110 @@
+.smart-filters {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 0 18px;
+}
+.smart-filters summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  padding-block: 10px;
+}
+.organization-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.organization-fields label,
+.organization-save label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.organization-fields input,
+.organization-fields select,
+.organization-save input,
+.organization-save select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.organization-save {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.organization-save .inline-actions {
+  flex-wrap: wrap;
+}
+.pick-result {
+  padding: 12px 0;
+  min-height: 90px;
+}
+.bulk-preview {
+  max-height: 220px;
+  overflow: auto;
+  padding-left: 24px;
+}
+.organization-undo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.organization-undo p {
+  flex-basis: 100%;
+}
+.smart-filters input:focus-visible,
+.smart-filters select:focus-visible,
+.smart-filters summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .organization-undo > span {
+    flex-basis: 100%;
+  }
+  .organization-save .inline-actions > button {
+    min-height: 44px;
+  }
+}
+
+.picker-recovery {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.picker-recovery > button {
+  min-height: 44px;
+}
+
+/* Keep feedback and recovery actions visible while picker fields scroll. */
+.dialog-footer #pick-feedback {
+  min-height: 0;
+  padding: 0;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.dialog-footer #pick-feedback p,
+.dialog-footer #pick-feedback h3 {
+  margin: 0 0 4px;
+}
+.dialog-footer .picker-recovery {
+  margin: 0 0 8px;
+  gap: 4px 12px;
+}
+.dialog-footer #pick-feedback h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

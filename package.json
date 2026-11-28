@@ -1,0 +1,87 @@
+{
+  "name": "whats-next",
+  "version": "0.4.1",
+  "private": true,
+  "description": "Your next great watch, and everything along the way.",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "Whats Next contributors",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && node scripts/build-sw.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "start": "npm run build && electron .",
+    "desktop": "electron .",
+    "test": "vitest run",
+    "test:desktop": "node --test scripts/desktop-security.test.cjs scripts/desktop-protocol.test.cjs scripts/standalone-package.test.cjs scripts/portable-data.test.cjs scripts/backup-download.test.cjs scripts/backup-recovery.test.cjs",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run test:desktop && npm run test:release && npm run build",
+    "dist:win": "node scripts/check-portable-output.mjs && npm run build && electron-builder --win dir --x64 --publish never && node scripts/package-portable-folder.mjs",
+    "dist:linux": "npm run build && electron-builder --linux AppImage --x64",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:release": "node --test scripts/release.test.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "1.65.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0",
+    "fake-indexeddb": "6.2.7",
+    "prettier": "3.9.10",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  },
+  "build": {
+    "appId": "com.whatsnext.watchlist",
+    "productName": "Whats Next",
+    "artifactName": "Whats-Next-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "electron/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.entertainment"
+    }
+  },
+  "overrides": {
+    "minimatch@>=9 <11": "11.0.3"
+  },
+  "license": "MIT"
+}

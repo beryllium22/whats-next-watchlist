@@ -1,0 +1,8 @@
+node_modules
+dist
+release
+playwright-report
+test-results
+coverage
+package-lock.json
+public/tmdb-logo.svg

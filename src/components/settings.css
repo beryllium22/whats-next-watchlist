@@ -1,0 +1,24 @@
+.settings-layout {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.settings-navigation { display: grid; gap: 8px; }
+.settings-navigation .button { justify-content: flex-start; text-align: left; white-space: normal; }
+.settings-navigation [aria-current="page"] { border-color: var(--accent); color: var(--text); }
+.settings-category-select { display: none; }
+.settings-content { min-width: 0; }
+.settings-content [hidden] { display: none !important; }
+.settings-content .settings-section { margin: 0; border-bottom: 0; }
+.settings-content .appearance-fields { min-width: 0; }
+.settings-content .inline-actions { flex-wrap: wrap; }
+.settings-content .inline-alert { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .settings-navigation { display: none; }
+  .settings-category-select { display: grid; gap: 8px; }
+  .settings-category-select select { width: 100%; min-height: 44px; }
+  .settings-content .setting-row { flex-wrap: wrap; gap: 10px; }
+  .settings-content .setting-row select { max-width: 100%; }
+}

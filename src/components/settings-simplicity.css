@@ -1,0 +1,41 @@
+/* Task-first settings: the panel belongs to the controls, not a second sidebar. */
+.settings-simplified.settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.settings-simplified .settings-navigation { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.settings-simplified .settings-navigation .button { flex: 0 1 auto; justify-content: center; padding: 8px 14px; font-size: .875rem; }
+.settings-simplified .settings-navigation [aria-current="page"] { background: var(--surface-hover, var(--surface)); border-color: var(--accent); }
+.settings-simplified .appearance-fields > legend { font-size: 1.125rem; font-weight: 700; padding: 0; }
+.settings-autosave { margin: 0 0 8px; color: var(--muted); }
+.settings-everyday-grid { display: block; }
+.settings-simplified .settings-everyday-grid .setting-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 0; padding: 12px 0; gap: 16px; border-bottom: 1px solid var(--border); }
+.settings-simplified .settings-everyday-grid select { width: 12.5rem; max-width: 100%; min-width: 0; flex-shrink: 0; }
+.settings-simplified .appearance-fields h3 { margin: 24px 0 4px; }
+.settings-simplified .appearance-fields > .setting-row { padding: 11px 0; margin: 0; gap: 16px; border-bottom: 1px solid var(--border); }
+.settings-simplified .setting-row small { margin-top: 4px; }
+.settings-reset { margin-top: 16px; }
+.settings-simplified .catalog-setup { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 18px 0; }
+.settings-simplified .catalog-setup > summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; box-sizing: border-box; }
+.settings-simplified .catalog-setup form { margin-top: 14px; }
+.settings-simplified .catalog-setup input { width: 100%; }
+.settings-simplified .advanced-recovery { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 14px; }
+.settings-simplified .advanced-recovery > summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; cursor: pointer; }
+.settings-simplified .settings-content > div > .settings-section + .settings-section { margin-top: 22px; }
+@media (max-width: 700px) {
+  .settings-simplified .settings-navigation { display: none; }
+  .settings-simplified .appearance-fields > .setting-row { flex-wrap: nowrap; }
+  .settings-simplified .appearance-fields > .setting-row > span { min-width: 0; }
+}
+
+.milestone-effects { margin-top: 14px; }
+.milestone-effects > summary { cursor: pointer; padding: 10px 0; font-weight: 500; }
+.milestone-effects .setting-row { padding: 10px 0; margin: 0; }
+
+/* Settings alone uses root-relative type, including its shared forms and Done action.
+   Keep secondary copy at least 13px with a 16px root, and let browser text grow. */
+.dialog:has(.settings-simplified) { font-size: .875rem; overflow-wrap: anywhere; }
+.dialog:has(.settings-simplified) :is(p, label, legend, button, input, select, textarea, a, summary) { font-size: .875rem; }
+.dialog:has(.settings-simplified) :is(small, .helper, .optional, .settings-autosave) { font-size: .8125rem; }
+.dialog:has(.settings-simplified) :is(.setting-row, .inline-alert) strong { font-size: .875rem; }
+.dialog:has(.settings-simplified) code { font-size: 1em; }
+.dialog:has(.settings-simplified) h3 { font-size: .9375rem; }
+.dialog:has(.settings-simplified) .dialog-header h2 { font-size: 1.1875rem; }
+.dialog:has(.settings-simplified) .button { white-space: normal; max-width: 100%; }
