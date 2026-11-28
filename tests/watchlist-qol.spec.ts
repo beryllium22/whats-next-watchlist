@@ -46,22 +46,33 @@ test('watchlist card removal is direct, reversible and leaves saved titles intac
   await nav(page, 'Playlists');
   await expect(page.locator('main')).not.toContainText('mood needs a home');
   await page.locator('.playlist-card').filter({ hasText: 'Watch later' }).click();
-  await page
-    .getByRole('button', { name: 'Remove Saved Drama from this playlist', exact: true })
-    .click();
-  const dialog = page.getByRole('dialog', { name: 'Remove titles from a playlist' });
-  await expect(dialog).toContainText('watch history stay in your library');
-  await dialog.getByRole('button', { name: 'Remove from this playlist', exact: true }).click();
+  await expect(page.getByText('Remove from list', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove Saved Drama from this playlist', exact: true }).press('Space');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('media-card')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'View Saved Comedy', exact: true })).toBeFocused();
-  await expect(
-    page.getByRole('button', { name: 'Undo organization change', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Undo organization change', exact: true }).click();
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  await expect(undo).toBeFocused();
+  await undo.press('Enter');
   await expect(page.getByTestId('media-card')).toHaveCount(2);
   await nav(page, 'My library');
   await expect(page.getByTestId('media-card')).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath('library-qol.png'), fullPage: true });
+});
+test('untouched playlist undo stays for twelve seconds, then expires without deleting the title', async ({ page }) => {
+  await nav(page, 'Playlists');
+  await page.locator('.playlist-card').filter({ hasText: 'Watch later' }).click();
+  await page.clock.install();
+  await page.getByRole('button', { name: 'Remove Saved Drama from this playlist', exact: true }).click();
+  await page.mouse.move(0, 0);
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  await expect(undo).toBeVisible();
+  await page.clock.fastForward(9_000);
+  await expect(undo).toBeVisible();
+  await page.clock.fastForward(4_000);
+  await expect(undo).toHaveCount(0);
+  await expect(page.getByTestId('media-card')).toHaveCount(1);
+  await nav(page, 'My library');
+  await expect(page.getByTestId('media-card')).toHaveCount(2);
 });
 test('selected library titles can be removed from a chosen watchlist without deleting records', async ({
   page,

@@ -14,7 +14,8 @@ import type { SmartFilterCriteria } from './core/organization';
 import { duplicateCandidates } from './core/duplicate-candidates';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
-import { Toast } from './components/Toast';
+import { PlaylistUndoToast, Toast } from './components/Toast';
+import type { PlaylistRemoval } from './core/store';
 import { DiscoverView } from './views/DiscoverView';
 import { LibraryView } from './views/LibraryView';
 import { PlaylistsView } from './views/PlaylistsView';
@@ -94,6 +95,7 @@ export default function App() {
   const [lastPickId, setLastPickId] = useState<string>();
   const [historyCount, setHistoryCount] = useState(40);
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
+  const [playlistUndo, setPlaylistUndo] = useState<{ receipt: PlaylistRemoval; keyboard: boolean } | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [celebrationQueue, setCelebrationQueue] = useState<string[]>([]);
   const [mergeId, setMergeId] = useState('');
@@ -312,13 +314,11 @@ export default function App() {
   const incrementCard = useCallback((media: Media) => {
     void increment(media).catch((err) => notify(messageOf(err), true));
   }, [increment, notify]);
-  const removeCard = useCallback((media: Media) => {
-    const current = libraryStore.getSnapshot().state;
-    const id = resolveMediaId(current, media);
-    if (!id || !current.media[id]) return;
-    setSelection({ [id]: current.media[id] });
-    setModal('bulk-remove');
-  }, []);
+  const removeCard = useCallback((media: Media, keyboard: boolean) => {
+    void libraryStore.removePlaylistTitle(activePlaylist, media)
+      .then((receipt) => { if (receipt) setPlaylistUndo({ receipt, keyboard }); })
+      .catch((error) => notify(messageOf(error), true));
+  }, [activePlaylist, notify]);
   const moveCard = useCallback((media: Media, direction: -1 | 1) => {
     perform({ type: 'moveInPlaylist', playlistId: activePlaylist, mediaId: media.id, direction });
   }, [activePlaylist, perform]);
@@ -629,6 +629,19 @@ export default function App() {
       </div>
       <div className="notification-stack">
         {toast && <Toast toast={toast} setToast={setToast} />}
+        {playlistUndo && (
+          <PlaylistUndoToast
+            entry={playlistUndo}
+            hidden={!!modal}
+            onDismiss={(entry) => setPlaylistUndo((current) => current === entry ? null : current)}
+            onUndo={async (entry) => {
+              try {
+                if (!(await libraryStore.undoPlaylistRemoval(entry.receipt)))
+                  notify('This playlist changed. Undo is no longer available.', true);
+              } catch (error) { notify(messageOf(error), true); }
+            }}
+          />
+        )}
         {activeBadge && !modal && (
           <Celebration
             key={activeBadge.id}
