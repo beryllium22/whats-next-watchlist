@@ -45,7 +45,7 @@ export const MediaCard = memo(function MediaCard({
   addDestination?: string;
   onOpen: (media: Media) => void;
   onAdd: (media: Media) => void;
-  onRemove?: (media: Media) => void;
+  onRemove?: (media: Media, keyboard: boolean) => void;
   onIncrement?: (media: Media) => void;
   incrementPending?: boolean;
   onMove?: (media: Media, direction: -1 | 1) => void;
@@ -194,12 +194,12 @@ export const MediaCard = memo(function MediaCard({
         <button
           className={`quick-add ${saved ? 'is-saved' : ''}`}
           aria-label={
-            saved
-              ? `Manage playlists for ${media.title}`
-              : `Add ${media.title} to ${addDestination}`
+            onRemove
+              ? `Remove ${media.title} from this playlist`
+              : saved ? `Manage playlists for ${media.title}` : `Add ${media.title} to ${addDestination}`
           }
-          title={saved ? 'Manage playlists' : `Add to ${addDestination}`}
-          onClick={() => onAdd(actionMedia)}
+          title={onRemove ? 'Remove from this playlist' : saved ? 'Manage playlists' : `Add to ${addDestination}`}
+          onClick={(event) => onRemove ? onRemove(actionMedia, event.detail === 0) : onAdd(actionMedia)}
         >
           {saved ? <Check size={19} /> : <Plus size={20} />}
         </button>
@@ -265,15 +265,6 @@ export const MediaCard = memo(function MediaCard({
             </button>
           )}
         </div>
-      )}
-      {onRemove && (
-        <button
-          className="text-button card-remove"
-          onClick={() => onRemove(actionMedia)}
-          aria-label={`Remove ${media.title} from this playlist`}
-        >
-          Remove from list
-        </button>
       )}
       {onMove && (
         <div className="reorder">

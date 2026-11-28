@@ -90,5 +90,5 @@ test('portable release stages the exact project notice, policy, and release note
   }
   const notes = fs.readFileSync(path.join(f.destination, 'RELEASE-NOTES.txt'), 'utf8');
   assert.match(notes, /GitHub private vulnerability reporting.*https:\/\/github\.com\/beryllium22\/whats-next-watchlist\/security\/advisories\/new/);
-  assert.doesNotMatch(notes, /\.\.\/.*SECURITY\.md/);
+  assert.doesNotMatch(notes, /\]\(\.{1,2}\//, 'Copied release notes must not use repository-relative links');
 });

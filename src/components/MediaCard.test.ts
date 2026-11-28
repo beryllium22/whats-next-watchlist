@@ -19,7 +19,7 @@ type ButtonProps = {
   children?: ReactNode;
   className?: string;
   'aria-label'?: string;
-  onClick?: () => void;
+  onClick?: (event: { detail: number }) => void;
 };
 function buttons(node: ReactNode): ReactElement<ButtonProps>[] {
   if (Array.isArray(node)) return node.flatMap(buttons);
@@ -36,7 +36,7 @@ function render(props: Props) {
         (item) => item.props['aria-label'] === label || item.props.className === label,
       );
       expect(button, `button ${label}`).toBeDefined();
-      button!.props.onClick!();
+      button!.props.onClick!({ detail: 1 });
     },
   };
 }
@@ -63,7 +63,6 @@ function props(): Props {
     progress: { ...getProgress(initialState(), media.id), status: 'watching' },
     onOpen: vi.fn(),
     onAdd: vi.fn(),
-    onRemove: vi.fn(),
     onIncrement: vi.fn(),
     onMove: vi.fn(),
   };
@@ -83,8 +82,6 @@ describe('MediaCard action identity', () => {
       for (const call of vi.mocked(actions.onOpen).mock.calls) expect(call).toEqual([expected]);
       card.click(`Manage playlists for ${media.title}`);
       expect(actions.onAdd).toHaveBeenCalledExactlyOnceWith(expected);
-      card.click(`Remove ${media.title} from this playlist`);
-      expect(actions.onRemove).toHaveBeenCalledExactlyOnceWith(expected);
       card.click(`+1 episode, ${media.title}`);
       expect(actions.onIncrement).toHaveBeenCalledExactlyOnceWith(expected);
       card.click(`Earlier, ${media.title}`);
@@ -93,6 +90,14 @@ describe('MediaCard action identity', () => {
       expect(actions.onMove).toHaveBeenNthCalledWith(2, expected, 1);
     });
   }
+
+  it('uses the saved check to remove only on a playlist card', () => {
+    const actions = props(), onRemove = vi.fn();
+    const card = render({ ...actions, actionMedia: candidate, onRemove });
+    card.click(`Remove ${media.title} from this playlist`);
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith(candidate, false);
+    expect(actions.onAdd).not.toHaveBeenCalled();
+  });
 
   it('does not dispatch duplicate increments while pending and uses the latest callback afterward', () => {
     const actions = props();

@@ -3035,11 +3035,15 @@ button, summary { min-height: 40px; }
   max-height: 40vh;
   overflow: auto;
 }
-.card-remove {
-  min-height: 36px;
-  justify-content: flex-start;
-  margin-top: 6px;
+.notification-stack > .playlist-undo-toast {
+  width: fit-content;
+  min-width: 0;
+  gap: 10px;
+  padding: 4px 10px 4px 14px;
+  box-shadow: none;
 }
+.playlist-undo-toast[hidden] { display: none; }
+.playlist-undo-toast .text-button { flex: none; }
 .auto-reveal {
   min-height: 48px;
   display: flex;

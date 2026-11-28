@@ -156,10 +156,7 @@ test('reorder and remove use the active playlist after switching between the sam
   await page
     .getByRole('button', { name: `Remove ${canonical.title} from this playlist`, exact: true })
     .click();
-  await page
-    .getByRole('dialog', { name: 'Remove titles from a playlist' })
-    .getByRole('button', { name: 'Remove from this playlist', exact: true })
-    .click();
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
   await expect(page.getByTestId('media-card')).toHaveCount(1);
   const saved = await readState(page);
   expect(saved.playlists.find((list) => list.id === 'first')?.mediaIds).toEqual([

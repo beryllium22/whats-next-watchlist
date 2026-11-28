@@ -21,6 +21,14 @@ export interface LibrarySnapshot {
   undo: ProgressUndo | null;
   organizationUndo: OrganizationUndo | null;
 }
+export interface PlaylistRemoval {
+  playlistId: string;
+  mediaId: string;
+  title: string;
+  index: number;
+  afterIds: readonly string[];
+}
+
 export interface StoreOptions {
   indexedDB?: IDBFactory;
   dbName?: string;
@@ -194,6 +202,35 @@ export function createLibraryStore(options: StoreOptions = {}) {
     },
     undoOrganization: async (receipt: OrganizationUndo): Promise<void> => { await commit(current => restoreOrganization(current, receipt)); },
     dismissOrganizationUndo: () => { if (snapshot.organizationUndo) emit({ ...snapshot, organizationUndo: null }); },
+    removePlaylistTitle: async (playlistId: string, media: Media): Promise<PlaylistRemoval | null> => {
+      let receipt: PlaylistRemoval | null = null;
+      await commit((current) => {
+        const id = resolveMediaId(current, media);
+        const list = current.playlists.find((item) => item.id === playlistId);
+        const index = id && list ? list.mediaIds.indexOf(id) : -1;
+        if (!id || !list || index < 0) return current;
+        const next = reduceLibrary(current, { type: 'removeFromPlaylist', playlistId, mediaId: id });
+        receipt = { playlistId, mediaId: id, title: current.media[id].title, index,
+          afterIds: list.mediaIds.filter((member) => member !== id) };
+        return next;
+      });
+      return receipt;
+    },
+    undoPlaylistRemoval: async (receipt: PlaylistRemoval): Promise<boolean> => {
+      let restored = false;
+      await commit((current) => {
+        const list = current.playlists.find((item) => item.id === receipt.playlistId);
+        if (!list || !Object.hasOwn(current.media, receipt.mediaId) ||
+            list.mediaIds.length !== receipt.afterIds.length ||
+            list.mediaIds.some((id, index) => id !== receipt.afterIds[index])) return current;
+        const mediaIds = [...list.mediaIds];
+        mediaIds.splice(receipt.index, 0, receipt.mediaId);
+        restored = true;
+        return { ...current, playlists: current.playlists.map((item) => item === list
+          ? { ...list, mediaIds, updatedAt: new Date().toISOString() } : item) };
+      });
+      return restored;
+    },
     dispatch: async (action: LibraryAction): Promise<void> => {
       await commit((state) => reduceLibrary(state, action), action.type === 'setProgress' ? action.mediaId : undefined);
     },
