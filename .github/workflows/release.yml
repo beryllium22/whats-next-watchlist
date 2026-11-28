@@ -1,0 +1,34 @@
+name: Publish tested release
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful main CI run with an explicitly retained ZIP (must match this commit)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: whats-next-release-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    name: Verify and publish the tested portable ZIP
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Publish only after matching the source and downloaded checksums
+        run: node scripts/publish-release.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}

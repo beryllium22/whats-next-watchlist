@@ -1,0 +1,143 @@
+name: Check and build Whats Next
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      package_mode:
+        description: Keep no package, one review ZIP from a branch, or one release ZIP from main
+        type: choice
+        options:
+          - none
+          - review
+          - release
+        default: none
+      expected_sha:
+        description: Exact 40-character branch HEAD required for review or release retention
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whats-next-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && (inputs.package_mode == 'review' || inputs.package_mode == 'release') && 'retention' || 'routine' }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Typecheck, persistence tests, and browser flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Guard requested retention and verify checked-out source
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.package_mode != 'none' }}
+        shell: bash
+        env:
+          PACKAGE_MODE: ${{ inputs.package_mode }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -eu
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            echo "Package retention needs a fresh, explicitly requested run, not a rerun."
+            exit 1
+          fi
+          case "$PACKAGE_MODE:$GITHUB_REF_TYPE:$GITHUB_REF_NAME" in
+            release:branch:main) ;;
+            review:branch:main) echo "Review retention requires a non-main branch."; exit 1 ;;
+            review:branch:*) ;;
+            *) echo "Release retention requires main; tags cannot retain packages."; exit 1 ;;
+          esac
+          if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$EXPECTED_SHA" != "$(git rev-parse HEAD)" ]]; then
+            echo "The current checkout does not match the requested package commit."
+            exit 1
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        id: install
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:release
+      - run: node --test scripts/desktop-security.test.cjs scripts/desktop-protocol.test.cjs scripts/dependency-policy.test.mjs scripts/standalone-package.test.cjs scripts/portable-data.test.cjs scripts/backup-download.test.cjs scripts/backup-recovery.test.cjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Dependency audit (production gate and build-tool report)
+        if: (success() || failure()) && steps.install.outcome == 'success'
+        run: node scripts/dependency-audit.mjs
+  windows:
+    name: Build and test self-contained Windows folder
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Block a retained package on Windows-only reruns
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.package_mode == 'review' || inputs.package_mode == 'release') }}
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_RUN_ATTEMPT -ne '1') {
+            throw "Start a fresh dispatch for retention; do not rerun individual jobs."
+          }
+      - name: Verify actual Windows checkout
+        shell: pwsh
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -cne $env:GITHUB_SHA) { throw "Windows checkout does not match the workflow SHA." }
+          "Tested checkout: $actual" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:release
+      - run: node --test scripts/desktop-security.test.cjs scripts/desktop-protocol.test.cjs scripts/dependency-policy.test.mjs scripts/standalone-package.test.cjs scripts/portable-data.test.cjs scripts/backup-download.test.cjs scripts/backup-recovery.test.cjs
+      - name: Build the self-contained folder ZIP
+        run: npm run dist:win -- --publish never
+      - name: Folder-local paths, fixture backup restore, independent libraries and relocation
+        run: node scripts/portable-folder-windows-smoke.mjs
+        timeout-minutes: 9
+      - name: Prepare exact-source release metadata and checksums
+        run: node scripts/release.mjs
+      - name: Summarize Windows validation without storing an artifact
+        if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.package_mode == 'none') }}
+        run: |
+          "Windows ZIP and checksum validation passed. No package uploaded by this run." >> $env:GITHUB_STEP_SUMMARY
+      - name: Ensure retention contains one bounded Windows ZIP
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && (inputs.package_mode == 'review' || inputs.package_mode == 'release') }}
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -LiteralPath release -Filter '*-PortableFolder-win-x64.zip' -File)
+          if ($files.Count -ne 1 -or $files[0].Length -le 0 -or $files[0].Length -gt 200MB) {
+            throw "Retaining a package requires exactly one Windows ZIP no larger than 200 MiB."
+          }
+          if (!(Test-Path -LiteralPath release/SHA256SUMS.txt -PathType Leaf)) {
+            throw "The upload checksum receipt is missing."
+          }
+          $manifest = Get-Content -LiteralPath release/release-manifest.json -Raw | ConvertFrom-Json
+          if ($files[0].Name -cne $manifest.archive.name -or $files[0].Length -ne $manifest.archive.bytes) {
+            throw "The upload ZIP does not match the already-verified manifest."
+          }
+      - name: Self-contained Windows folder ZIP
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && (inputs.package_mode == 'review' || inputs.package_mode == 'release') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ inputs.package_mode == 'release' && 'Whats-Next-PortableFolder-Windows-x64' || 'Whats-Next-Review-Windows-x64' }}
+          path: |
+            release/*-PortableFolder-win-x64.zip
+            release/SHA256SUMS.txt
+            release/release-manifest.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
